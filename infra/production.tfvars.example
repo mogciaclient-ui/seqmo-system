@@ -1,0 +1,32 @@
+# Copy to production.tfvars (ignored), and update the digest for every release.
+project_id        = "seqmo-system"
+region            = "asia-northeast1"
+configure_firebase = false
+image = "asia-northeast1-docker.pkg.dev/seqmo-system/seqmo/monitor@sha256:d2c7c5f4651c9b6887179a319489b32a6d10efd343bdff19fc70c14a3331ca93"
+# IDs only: actual secret values stay in Secret Manager.
+platform_secret_names = {
+  SEQMO_AUDIT_SECRET = "seqmo-monitor-audit"
+  SEQMO_AI_API_KEY = "seqmo-monitor-openai"
+  SEQMO_RESEND_WEBHOOK_SECRET = "seqmo-monitor-resend-webhook"
+}
+email = {
+  from = "seQmo. <notify@mogcia.jp>"
+  secret_name = "seqmo-monitor-resend-api-key"
+}
+# Still unconfigured. Add existing independent notification channels before relying on external delivery.
+monitoring_notification_channels = []
+# Provide the existing Firebase Web API key through TF_VAR_firebase_web_api_key.
+
+# Optional: enable only after Identity Platform activity logging is configured.
+# firebase_auth_sources = {
+#   selmo = {
+#     source_project = "selmo-production"
+#     location = "global"
+#     bucket = "_Default"
+#     organization_id = "mogcia"
+#     project_id = "<operator-owned authentication system id>"
+#     environment = "production"
+#   }
+# }
+
+ai_model = "gpt-5.4-mini"

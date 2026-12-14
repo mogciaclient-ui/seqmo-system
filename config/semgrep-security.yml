@@ -1,0 +1,11 @@
+rules:
+  - id: seqmo-dynamic-eval
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Review dynamic evaluation of code; this is a candidate, not proof of exploitability.
+    pattern: eval(...)
+  - id: seqmo-tls-verification-disabled
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Review disabled TLS certificate verification.
+    pattern: "{rejectUnauthorized: false, ...}"

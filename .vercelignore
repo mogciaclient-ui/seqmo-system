@@ -1,0 +1,10 @@
+.env*
+.data/
+.tools/
+.integrations/
+.git/
+output/
+infra/
+test/
+*-debug.log
+*.tsbuildinfo

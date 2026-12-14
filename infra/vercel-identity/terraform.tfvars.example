@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars locally (gitignored), fill in real identifiers.
+project_id            = "your-monitoring-project"
+project_number        = "123456789012"
+team_slug             = "your-vercel-team"
+vercel_project_name   = "seqmo"
+service_account_email = "seqmo-monitor-dashboard@your-monitoring-project.iam.gserviceaccount.com"
+pool_id               = "seqmo-vercel"
+environment           = "production"

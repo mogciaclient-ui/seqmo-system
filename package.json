@@ -1,0 +1,65 @@
+{
+  "name": "seqmo-monitor",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "worker": "node --env-file-if-exists=.env.local scripts/worker.ts",
+    "pack:sdk": "node scripts/pack-sdk.mjs",
+    "test:e2e": "npm run build && node test/e2e.mjs",
+    "bootstrap:owner": "node scripts/bootstrap-owner.ts",
+    "test:cloud": "node test/cloud.e2e.ts",
+    "test:soak": "node test/soak.mjs",
+    "test:cloud:emulated": "node scripts/test-cloud.mjs",
+    "worker:diagnostics": "node --env-file-if-exists=.env.local scripts/diagnostics-worker.ts",
+    "check:production": "node --env-file-if-exists=.env.local scripts/check-production-config.mjs",
+    "test:runtime": "node --no-experimental-require-module --input-type=module -e 'await import(\"firebase-admin/auth\"); console.log(\"Firebase auth runtime import OK\")'",
+    "smoke:deployment": "node scripts/smoke-deployment.mjs"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "^4.0.122",
+    "@google-cloud/bigquery": "9.6.1",
+    "@google-cloud/firestore": "9.4.1",
+    "@google-cloud/pubsub": "6.0.1",
+    "@google-cloud/storage": "^9.0.0",
+    "@pdf-lib/fontkit": "^1.1.1",
+    "@seqmo/nextjs": "0.1.0",
+    "@vercel/oidc": "^6.0.0",
+    "ai": "^7.0.179",
+    "fast-xml-parser": "5.12.1",
+    "firebase-admin": "14.4.0",
+    "google-auth-library": "11.3.4",
+    "next": "16.4.6",
+    "pdf-lib": "^1.17.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "rrweb": "^2.2.2",
+    "rrweb-player": "^2.2.2",
+    "semver": "7.8.5",
+    "svix": "^2.11.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "playwright": "^1.64.1",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "jwks-rsa": {
+      "jose": "^5.10.0"
+    }
+  }
+}
