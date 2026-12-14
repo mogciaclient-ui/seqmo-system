@@ -3,7 +3,7 @@ import {
   securityViews,
   GlobalSecuritySummary,
 } from "./security-workspace";
-import { monitoringSnapshot } from "../../src/monitoring-snapshot";
+import { monitoringSnapshot, monitoringConnection } from "../../src/monitoring-snapshot";
 import {
   monitoringMode,
   internalMonitoringAllowed,
@@ -1055,7 +1055,9 @@ export default async function Dashboard({
             <h1>{views[view][0]}</h1>
             <p>
               {view === "overview" && project
-                ? project.last_seen
+                ? monitoringMode(project) === "external"
+                  ? monitoringConnection(project, now).label
+                  : project.last_seen
                   ? `最終受信 ${receiptTime(project.last_seen, now)} · ${receiptLabels[receiptStatus(project.last_seen, now)]}`
                   : "SDKからの受信待ち"
                 : views[view][1]}

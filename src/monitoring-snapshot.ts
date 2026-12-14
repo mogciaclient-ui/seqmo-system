@@ -18,3 +18,26 @@ export function monitoringSnapshot(project: Project, now = Date.now()) {
     external: { state: external, label: monitoringStates[external] }, internal: { state: internal, label: monitoringStates[internal] },
   } };
 }
+
+/** Connection evidence follows the contracted mode; external-only projects need no SDK. */
+export function monitoringConnection(project: Project, now = Date.now()) {
+  const snapshot = monitoringSnapshot(project, now);
+  const external = snapshot.mode === "external";
+  const feature = snapshot.features[external ? "external" : "internal"];
+  const eligible = snapshot.contract === "active" && snapshot.mode !== null;
+  let observedAt = external ? null : project.last_heartbeat ?? null;
+  let responding = true;
+  if (external && feature.state === "monitoring") {
+    const result = JSON.parse(project.external_result!);
+    observedAt = result.checkedAt;
+    responding = result.status === "up";
+  }
+  const connected = eligible && feature.state === "monitoring" && responding;
+  const unavailable = eligible && (feature.state === "connection_error" || (feature.state === "monitoring" && !responding));
+  const label = feature.state === "paused" || feature.state === "out_of_scope"
+    ? feature.label
+    : external
+      ? connected ? "外部応答を確認" : unavailable ? "外部監視の異常・接続状況を確認" : project.external_enabled ? "外部監視の結果待ち" : "外部監視が未設定"
+      : connected ? "接続確認あり" : unavailable ? "監視不能・接続確認が途絶" : feature.state === "unknown" ? "情報不足" : "接続確認待ち";
+  return { connected, unavailable, eligible, label, observedAt, source: external ? "external" as const : "internal" as const };
+}

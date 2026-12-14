@@ -42,7 +42,7 @@ resource "google_monitoring_alert_policy" "platform" {
   severity              = "CRITICAL"
   documentation {
     mime_type = "text/markdown"
-    content   = "seQmo.の監視基盤へ接続できません。担当: MOGCIA。Cloud Runの稼働と直近の変更を確認し、復旧後にイベント収集・通知の再開を確認してください。"
+    content   = "seQmo.の監視基盤へ接続できません。担当: MOGCIA。ダッシュボードのVercel・DNSと収集基盤のCloud Runの稼働、直近の変更を確認し、復旧後にイベント収集・通知の再開を確認してください。"
   }
   conditions {
     display_name = "Liveness check failing for 3 minutes"

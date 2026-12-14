@@ -4,6 +4,7 @@ node_modules
 .next
 .dist
 .data
+output
 infra
 test
 **/node_modules

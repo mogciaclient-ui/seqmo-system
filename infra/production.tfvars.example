@@ -1,6 +1,7 @@
 # Copy to production.tfvars (ignored), and update the digest for every release.
 project_id        = "seqmo-system"
 region            = "asia-northeast1"
+dashboard_origin = "https://www.seqmo.me"
 configure_firebase = false
 image = "asia-northeast1-docker.pkg.dev/seqmo-system/seqmo/monitor@sha256:d2c7c5f4651c9b6887179a319489b32a6d10efd343bdff19fc70c14a3331ca93"
 # IDs only: actual secret values stay in Secret Manager.

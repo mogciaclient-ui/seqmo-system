@@ -3,6 +3,31 @@ import assert from "node:assert/strict";
 import { openStore, createProject, hashKey, enqueue } from "../src/store.ts";
 import { internalMonitoringAllowed, monitoringState, monitoringMode } from "../src/monitoring-policy.ts";
 import { lostHeartbeatEvent } from "../src/health.ts";
+import { monitoringConnection } from "../src/monitoring-snapshot.ts";
+
+test("external-only connection uses completed HTTPS evidence without requiring an SDK", () => {
+  const now = Date.parse("2026-12-14T00:00:00Z");
+  const base = { id: "signal", org: "o", name: "Signal", url: "https://example.com", environment: "production", monitoring_mode: "external" as const, last_seen: null, last_heartbeat: null, external_enabled: true };
+  const observation = (status: string, checkedAt = new Date(now - 1000).toISOString()) => JSON.stringify({status, checkedAt});
+  const up = { ...base, external_result: observation("up") };
+  assert.equal(monitoringConnection(up, now).connected, true);
+  assert.equal(monitoringConnection(up, now).label, "外部応答を確認");
+  assert.equal(monitoringConnection({ ...base, external_checked: new Date(now).toISOString() }, now).connected, false);
+  for (const external_result of ["invalid", observation("unknown"), observation("down"), observation("up", new Date(now - 600000).toISOString())]) {
+    const result = monitoringConnection({ ...base, external_result }, now);
+    assert.equal(result.connected, false);
+    assert.equal(result.unavailable, true);
+  }
+  assert.equal(monitoringConnection({ ...up, external_enabled: false }, now).connected, false);
+  assert.equal(monitoringConnection({ ...up, monitoring_mode: "total" }, now).connected, false);
+  assert.equal(monitoringConnection({ ...up, monitoring_mode: "total", last_heartbeat: new Date(now).toISOString() }, now).connected, true);
+  for (const contract_status of ["paused", "ended"] as const) {
+    const result = monitoringConnection({ ...up, contract_status }, now);
+    assert.equal(result.eligible, false);
+    assert.equal(result.connected, false);
+    assert.equal(result.unavailable, false);
+  }
+});
 
 test("same organization supports both modes; external registration never issues an SDK key", () => {
   const db = openStore(":memory:");
