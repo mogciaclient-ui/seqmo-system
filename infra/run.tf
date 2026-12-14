@@ -200,7 +200,7 @@ resource "google_cloud_run_v2_service" "worker" {
           }
         }
       }
-      image = var.image
+      image = coalesce(var.worker_image, var.image)
       resources {
         limits = { cpu = "1", memory = "1Gi" }
       }
@@ -212,7 +212,7 @@ resource "google_cloud_run_v2_service" "worker" {
           SEQMO_WORKER_AUDIENCE       = local.audience
           SEQMO_PUSH_INVOKER          = google_service_account.invoker["push"].email
           SEQMO_SCHEDULER_INVOKER     = google_service_account.invoker["scheduler"].email
-          SEQMO_DASHBOARD_ORIGIN      = google_cloud_run_v2_service.dashboard.uri
+          SEQMO_DASHBOARD_ORIGIN      = coalesce(var.dashboard_origin, google_cloud_run_v2_service.dashboard.uri)
         }, var.email == null ? {} : { SEQMO_EMAIL_FROM = var.email.from })
         content {
           name  = env.key

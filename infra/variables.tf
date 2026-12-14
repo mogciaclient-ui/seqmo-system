@@ -30,12 +30,32 @@ variable "region" {
   default = "asia-northeast1"
 }
 
+variable "dashboard_origin" {
+  type        = string
+  description = "Public dashboard HTTPS origin used by worker notifications. Defaults to the Cloud Run dashboard when unset."
+  default     = null
+  validation {
+    condition     = var.dashboard_origin == null ? true : can(regex("^https://[a-zA-Z0-9.-]+(:[0-9]+)?$", var.dashboard_origin))
+    error_message = "Use an HTTPS origin without a path or trailing slash."
+  }
+}
+
 variable "image" {
   type        = string
   description = "Immutable Artifact Registry image reference built from the repository Dockerfile."
   validation {
     condition     = can(regex("-docker\\.pkg\\.dev/.+@sha256:[a-f0-9]{64}$", var.image))
     error_message = "Use an Artifact Registry image pinned to its sha256 digest."
+  }
+}
+
+variable "worker_image" {
+  type        = string
+  description = "Optional immutable worker image for independently verified monitoring releases."
+  default     = null
+  validation {
+    condition     = var.worker_image == null ? true : can(regex("-docker\\.pkg\\.dev/.+@sha256:[a-f0-9]{64}$", var.worker_image))
+    error_message = "Use an Artifact Registry worker image pinned to its sha256 digest."
   }
 }
 
@@ -102,6 +122,6 @@ variable "monitoring_critical_email" {
 
 variable "official_monitoring_enabled" {
   description = "Enable globally leased public advisory and status collectors after reviewing source terms and monitoring destinations."
-  type = bool
-  default = false
+  type        = bool
+  default     = false
 }

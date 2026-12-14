@@ -110,7 +110,7 @@ test("AI answers are grounded, token use is recorded, and invented evidence is r
     assert.deepEqual(request.response_format.json_schema.schema.properties.facts.items.properties.evidenceIds.items.enum, prompt.allowedEvidenceIds);
     return new Response(JSON.stringify({
     id: "test-response", object: "chat.completion", created: Math.floor(Date.now()/1000), model: "test-model",
-    choices: [{ index: 0, message: { role: "assistant", content: truncated ? "{\"summary\":\"" : JSON.stringify({ summary: "エラー記録があります。", facts: [{ description: "エラーが1件記録されています。", evidenceIds: [invented ? "invented-id" : "report-event"] }], normalDifferences: ["前期間の記録が不足しています。"], potentialImpact: ["業務への影響は未確認です。"], causeCandidates: ["原因の確定には追加調査が必要です。"], recommendations: ["担当者が関連ログを確認してください。"], unknowns: ["業務への影響は未確認です。"] }) }, finish_reason: truncated ? "length" : "stop" }],
+    choices: [{ index: 0, message: { role: "assistant", content: truncated ? "{\"summary\":\"" : JSON.stringify({ additionalChecks: [], summary: "エラー記録があります。", facts: [{ description: "エラーが1件記録されています。", evidenceIds: [invented ? "invented-id" : "report-event"] }], normalDifferences: ["前期間の記録が不足しています。"], potentialImpact: ["業務への影響は未確認です。"], causeCandidates: ["原因の確定には追加調査が必要です。"], recommendations: ["担当者が関連ログを確認してください。"], unknowns: ["業務への影響は未確認です。"] }) }, finish_reason: truncated ? "length" : "stop" }],
     usage: { prompt_tokens: 100, completion_tokens: 100, total_tokens: 200 },
   }), { headers: { "content-type": "application/json" } }); });
   const result = await analyze(access, pid, "現在の問題を整理して");

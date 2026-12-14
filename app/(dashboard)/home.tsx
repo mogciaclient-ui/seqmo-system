@@ -7,6 +7,7 @@ import type { Project } from "../../src/store";
 import { overview } from "../../src/dashboard-data";
 import { records } from "../../src/platform/repository";
 import { receiptLabels, receiptStatus } from "../../src/monitoring-status";
+import { monitoringConnection } from "../../src/monitoring-snapshot";
 
 const severity: Record<string, string> = {
   critical: "重大",
@@ -123,21 +124,13 @@ export async function Home({
       ["critical", "high", "medium", "low", "info"].indexOf(a.severity) -
       ["critical", "high", "medium", "low", "info"].indexOf(b.severity),
   );
-  const connected = projects.filter(
-    (item) => receiptStatus(item.last_heartbeat ?? null, now) === "receiving",
-  ).length;
-  const unavailable = projects.filter(
-    (item) => receiptStatus(item.last_heartbeat ?? null, now) === "inactive",
-  ).length;
+  const connections = projects.map(item => ({ project: item, connection: monitoringConnection(item, now) }));
+  const monitored = connections.filter(item => item.connection.eligible).length;
+  const connected = connections.filter(item => item.connection.connected).length;
+  const unavailable = connections.filter(item => item.connection.unavailable).length;
   const analysis = analyses[0];
   const report = reports[0];
-  const heartbeat = receiptStatus(project?.last_heartbeat ?? null, now);
-  const heartbeatLabel = {
-    waiting: "接続確認待ち",
-    receiving: "接続確認あり",
-    inactive: "監視不能・接続確認が途絶",
-    unknown: "情報不足",
-  }[heartbeat];
+  const connection = project ? monitoringConnection(project, now) : undefined;
   const date = new Intl.DateTimeFormat("ja-JP", {
     timeZone: "Asia/Tokyo",
     month: "long",
@@ -181,8 +174,8 @@ export async function Home({
             icon="monitor"
             label="接続確認あり"
             value={connected}
-            unit={`/ ${projects.length}`}
-            note="登録システムのSDK接続"
+            unit={`/ ${monitored}`}
+            note="各システムの監視方式で判定"
             tone="teal"
           />
           <Metric
@@ -372,7 +365,7 @@ export async function Home({
             <Link href={url({ view: "projects" })}>管理する</Link>
           </header>
           <div className="system-cards">
-            {projects.map((item) => (
+            {connections.map(({ project: item, connection }) => (
               <details className="system-detail" key={item.id}>
                 <summary>
                   <span className="system-heading">
@@ -382,17 +375,11 @@ export async function Home({
                     <strong>{item.name}</strong>
                   </span>
                   <span
-                    className={`connection-label ${receiptStatus(item.last_heartbeat ?? null, now) === "receiving" ? "connected" : "unconfirmed"}`}
+                    className={`connection-label ${connection.connected ? "connected" : "unconfirmed"}`}
                   >
-                    {receiptStatus(item.last_heartbeat ?? null, now) ===
-                    "receiving"
-                      ? "接続確認あり"
-                      : receiptStatus(item.last_heartbeat ?? null, now) ===
-                          "inactive"
-                        ? "監視不能"
-                        : "接続確認待ち"}
+                    {connection.label}
                   </span>
-                  <small>最終受信 {receiptTime(item.last_seen, now)}</small>
+                  <small>最終確認 {receiptTime(connection.observedAt, now)}</small>
                 </summary>
                 <MonitoringSummary project={item} now={now} />
                 <Link
@@ -429,7 +416,7 @@ export async function Home({
           <div className="connection-count">
             <strong>{connected}</strong>
             <span>
-              / {projects.length}
+              / {monitored}
               <small>システムの接続確認あり</small>
             </span>
             <span className="connection-emblem">
@@ -439,22 +426,22 @@ export async function Home({
           <div
             className="connection-progress"
             role="img"
-            aria-label={`${projects.length}システム中${connected}システムでSDK接続確認あり`}
+            aria-label={`${monitored}システム中${connected}システムで監視方式に応じた接続確認あり`}
           >
             <span
               style={{
-                width: `${projects.length ? (connected / projects.length) * 100 : 0}%`,
+                width: `${monitored ? (connected / monitored) * 100 : 0}%`,
               }}
             />
           </div>
           <p>
             {unavailable
-              ? `${unavailable}システムの接続確認が途絶えています。`
-              : projects.length
+              ? `${unavailable}システムの接続状況を確認してください。`
+              : monitored
                 ? "各システムの監視範囲もご確認ください。"
                 : "監視対象システムの登録をお待ちしています。"}
           </p>
-          <small>SDKの接続確認です。稼働率とは異なります。</small>
+          <small>外部監視はHTTPS応答、内部監視はSDK接続で判定します。稼働率とは異なります。</small>
         </section>
         <section className="panel ai-insight">
           <header className="section-heading">
@@ -502,15 +489,15 @@ export async function Home({
           {project ? (
             <>
               <p
-                className={`heartbeat-label ${heartbeat === "inactive" ? "heartbeat-unavailable" : ""}`}
+                className={`heartbeat-label ${connection?.unavailable ? "heartbeat-unavailable" : ""}`}
               >
-                監視接続：{heartbeatLabel}
+                監視接続：{connection?.label}
               </p>
               <small className="receipt-label">
                 <span>
-                  {receiptLabels[receiptStatus(project.last_seen, now)]}
+                  {connection?.source === "external" ? "外部監視の最終確認" : receiptLabels[receiptStatus(project.last_seen, now)]}
                 </span>{" "}
-                · {receiptTime(project.last_seen, now)}
+                · {receiptTime(connection?.source === "external" ? connection.observedAt : project.last_seen, now)}
               </small>
               <FeatureState access={access} project={project.id} />
               <Link

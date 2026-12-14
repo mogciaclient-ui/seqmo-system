@@ -238,6 +238,23 @@ try {
   await page.goto(monitor + `/?project=${id}&view=security-reports`);
   await page.getByRole("heading", { name: "発行済みの報告書" }).waitFor();
   await page.screenshot({ path: "output/redesign-reports.png", fullPage: true });
+  // Regression from the live Signal launch test: external-only systems need no SDK.
+  const { createProject } = await import("../src/store.ts");
+  const fixtureDb = openStore(join(temporary, "monitor.sqlite"));
+  const externalFixture = createProject(fixtureDb, "workspace", "MOGCIA", "Signal external fixture", "https://example.com", "production", "external");
+  fixtureDb.prepare("UPDATE projects SET external_enabled=1,external_result=? WHERE id=?").run(JSON.stringify({status:"up",checkedAt:new Date().toISOString(),responseMs:50,dns:["93.184.216.34"],headers:{}}), externalFixture.id);
+  fixtureDb.prepare("UPDATE projects SET contract_status='paused' WHERE id=?").run(id);
+  fixtureDb.close();
+  await page.goto(monitor + `/?project=${externalFixture.id}&view=overview`);
+  await page.getByRole("heading", { name: "ホーム", exact: true }).waitFor();
+  assert.match(await page.locator(".page-heading").innerText(), /外部応答を確認/);
+  assert.match(await page.locator(".summary-tile.tone-teal strong").innerText(), /1\s*\/\s*1/);
+  const externalCard = page.locator(".system-detail").filter({hasText:"Signal external fixture"});
+  assert.match(await externalCard.locator("summary").innerText(), /外部応答を確認/);
+  assert.doesNotMatch(await page.locator(".connection-card").innerText(), /SDK接続確認待ち/);
+  await externalCard.locator("summary").click();
+  assert.match(await externalCard.innerText(), /SDK接続確認：対象外/);
+  await page.screenshot({path:"output/verification/signal-external-home-fixed.png",fullPage:true});
   await page.goto(monitor + "/demo");
   assert.equal(await page.getByRole("navigation", { name: "デモのメニュー" }).getByRole("button").count(), 5);
   await page.getByRole("button", { name: "セキュリティ", exact: true }).click();

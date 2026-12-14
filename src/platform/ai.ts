@@ -1,4 +1,4 @@
-import { scanChecks } from "./scans.ts";
+import { scanChecks, type ScanCheck } from "./scans.ts";
 import { monitoringSnapshot } from "../monitoring-snapshot.ts";
 import { comparePeriods } from "./comparison.ts";
 import { generateText, Output, NoObjectGeneratedError } from "ai";
@@ -21,7 +21,7 @@ import {
 } from "./repository.ts";
 
 const analysisSchema = z.object({
-  additionalChecks: z.array(z.enum(scanChecks)).max(1).default([]),
+  additionalChecks: z.array(z.enum(scanChecks)).max(1),
   summary: z.string().max(2000),
   facts: z
     .array(
@@ -37,6 +37,19 @@ const analysisSchema = z.object({
   normalDifferences: z.array(z.string().max(500)).max(10),
   potentialImpact: z.array(z.string().max(500)).max(10),
 });
+export function analysisOutputSchema(ids: Set<string>, allowedAdditionalChecks: ScanCheck[]) {
+  if (!ids.size) throw new AccessError(503, "ai_evidence_required");
+  return analysisSchema.extend({
+    // Strict structured output requires every property; an unused list is [].
+    additionalChecks: z.array(z.enum(scanChecks))
+      .max(allowedAdditionalChecks.length ? 1 : 0)
+      .refine(items => items.every(item => allowedAdditionalChecks.includes(item)), "unauthorized_additional_check"),
+    facts: z.array(z.object({
+      description: z.string().max(1000),
+      evidenceIds: z.array(z.enum([...ids] as [string, ...string[]])).min(1).max(30),
+    })).max(20),
+  });
+}
 export async function analyze(
   principal: Principal,
   pid: string,
@@ -214,28 +227,7 @@ export async function analyze(
             (scanPermission.allowedChecks as string[]).includes(check),
           )
         : [];
-    const groundedSchema = analysisSchema.extend({
-      additionalChecks: z
-        .array(z.enum(scanChecks))
-        .max(allowedAdditionalChecks.length ? 1 : 0)
-        .refine(
-          (items) =>
-            items.every((item) => allowedAdditionalChecks.includes(item)),
-          "unauthorized_additional_check",
-        )
-        .default([]),
-      facts: z
-        .array(
-          z.object({
-            description: z.string().max(1000),
-            evidenceIds: z
-              .array(z.enum([...ids] as [string, ...string[]]))
-              .min(1)
-              .max(30),
-          }),
-        )
-        .max(20),
-    });
+    const groundedSchema = analysisOutputSchema(ids, allowedAdditionalChecks);
     const response = await generateText({
       model: provider.chat(process.env.SEQMO_AI_MODEL),
       output: Output.object({ schema: groundedSchema }),

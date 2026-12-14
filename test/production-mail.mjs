@@ -30,7 +30,13 @@ try {
     await sleep(2000);
   }
   if(!completed) throw new Error('Timed out waiting for production email delivery evidence');
-} catch(error) {console.error(JSON.stringify({passed:false,code:error.code,message:error.message}));process.exitCode=1;}
+} catch(error) {
+  const state=await delivery.get().catch(()=>null);
+  const result={passed:false,provider:'Resend',status:state?.get('status')??'unknown',providerId:state?.get('providerId')??null,attempts:state?.get('attempts')??0,recipientDomain:recipient.split('@')[1],code:error.code,message:error.message,finishedAt:new Date().toISOString()};
+  await mkdir('output/verification',{recursive:true});
+  await writeFile('output/verification/production-mail.json',JSON.stringify(result,null,2));
+  console.error(JSON.stringify(result));process.exitCode=1;
+}
 finally {
   const state = await delivery.get();
   const retain = !completed && state.get('status') === 'accepted';
